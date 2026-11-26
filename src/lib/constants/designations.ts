@@ -25,6 +25,7 @@ export const EMPLOYEE_DESIGNATIONS = [
   'IELTS/PTE Trainer',
   'Admin Support Officer',
   'Instructional Designer',
+  'Resource Development Assistant',
 ] as const
 
 export type EmployeeDesignation = (typeof EMPLOYEE_DESIGNATIONS)[number] | string
