@@ -40,7 +40,7 @@ export const DEFAULT_AGENT_COMMISSION_RULES: Record<string, AgentCommissionRule>
   'World Class Consultant': { agentName: 'World Class Consultant', type: 'fixed', rate: 4000, updatedAt: '2026-11-10T12:00:00.000Z' },
   'ZEN Migration & Education Services': { agentName: 'ZEN Migration & Education Services', type: 'percentage', rate: 35, updatedAt: '2026-11-10T12:00:00.000Z' },
   'Zunair Imtiaz': { agentName: 'Zunair Imtiaz', type: 'fixed', rate: 500, updatedAt: '2026-11-10T12:00:00.000Z' },
-  'ASEES AHMED': { agentName: 'ASEES AHMED', type: 'fixed', rate: 500, updatedAt: '2026-11-10T12:00:00.000Z' },
+  'Asees Ahmed': { agentName: 'Asees Ahmed', type: 'fixed', rate: 500, updatedAt: '2026-11-10T12:00:00.000Z' },
   'Solve Education & Migration': { agentName: 'Solve Education & Migration', type: 'percentage', rate: 35, updatedAt: '2026-11-10T12:00:00.000Z' },
   'Suzzie Dollie': { agentName: 'Suzzie Dollie', type: 'percentage', rate: 35, updatedAt: '2026-11-10T12:00:00.000Z' },
   'AI Global Education & Migration': { agentName: 'AI Global Education & Migration', type: 'percentage', rate: 35, updatedAt: '2026-11-10T12:00:00.000Z' },

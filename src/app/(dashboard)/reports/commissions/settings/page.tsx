@@ -64,6 +64,16 @@ export default function AgentCommissionSettingsPage() {
     fetchSettings()
   }, [fetchSettings])
 
+  const getRuleForAgent = useCallback(
+    (agent: string): AgentCommissionRule | undefined => {
+      if (rules[agent]) return rules[agent]
+      const lower = agent.trim().toLowerCase()
+      const matchedKey = Object.keys(rules).find((k) => k.trim().toLowerCase() === lower)
+      return matchedKey ? rules[matchedKey] : undefined
+    },
+    [rules]
+  )
+
   // Overview Metrics
   const stats = useMemo(() => {
     const total = agents.length
@@ -73,7 +83,7 @@ export default function AgentCommissionSettingsPage() {
     let configuredCount = 0
 
     agents.forEach((agent) => {
-      const rule = rules[agent]
+      const rule = getRuleForAgent(agent)
       if (rule) {
         configuredCount++
         if (rule.type === 'percentage') percentageCount++
@@ -92,7 +102,7 @@ export default function AgentCommissionSettingsPage() {
       configuredCount,
       unconfiguredCount,
     }
-  }, [agents, rules])
+  }, [agents, getRuleForAgent])
 
   // Filtered list based on search and status
   const filteredAgents = useMemo(() => {
@@ -100,7 +110,7 @@ export default function AgentCommissionSettingsPage() {
       const matchesSearch = agent.toLowerCase().includes(searchQuery.trim().toLowerCase())
       if (!matchesSearch) return false
 
-      const rule = rules[agent]
+      const rule = getRuleForAgent(agent)
 
       if (activeFilter === 'configured') return !!rule
       if (activeFilter === 'percentage') return rule?.type === 'percentage'
@@ -109,7 +119,7 @@ export default function AgentCommissionSettingsPage() {
       if (activeFilter === 'unconfigured') return !rule
       return true
     })
-  }, [agents, rules, searchQuery, activeFilter])
+  }, [agents, getRuleForAgent, searchQuery, activeFilter])
 
   // Handlers for modal
   const handleOpenConfig = (agent: string) => {
@@ -410,7 +420,7 @@ export default function AgentCommissionSettingsPage() {
               </thead>
               <tbody className="divide-y divide-slate-100 text-xs">
                 {filteredAgents.map((agent, index) => {
-                  const rule = rules[agent]
+                  const rule = getRuleForAgent(agent)
                   const isConfigured = !!rule
                   const isPercentage = rule?.type === 'percentage'
                   const isFixed = rule?.type === 'fixed'

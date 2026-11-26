@@ -113,8 +113,10 @@ function matchSpecificAgent(recordAgent: string, targetAgent: string): boolean {
       return rNorm.includes('rashi')
     case 'Sanguine Migration':
       return rNorm.includes('sanguine')
+    case 'Simran (Direct Agent)':
+      return rNorm === 'simran' || (rNorm.includes('simran') && rNorm.includes('direct'))
     case 'Simran Consultant':
-      return rNorm.includes('simran')
+      return rNorm.includes('simran') && !rNorm.includes('direct')
     case 'Student Pro Education Consultancy':
       return rNorm.includes('studentpro') || (rNorm.includes('student') && rNorm.includes('pro'))
     case 'Study Directions':
@@ -131,22 +133,44 @@ function matchSpecificAgent(recordAgent: string, targetAgent: string): boolean {
       return rNorm.includes('zen')
     case 'Zunair Imtiaz':
       return rNorm.includes('zunair')
+    case 'Asees (Direct Agent)':
+      return (
+        rNorm.includes('asees') &&
+        (rNorm.includes('direct') ||
+          (!rNorm.includes('ahmed') &&
+            !rNorm.includes('ahmad') &&
+            !rNorm.includes('rehman') &&
+            !rNorm.includes('rahman')))
+      )
+    case 'Asees Ahmed':
     case 'ASEES AHMED':
       return rNorm.includes('asees') && (rNorm.includes('ahmed') || rNorm.includes('ahmad')) && !rNorm.includes('rehman') && !rNorm.includes('rahman')
     case 'Solve Education & Migration':
       return rNorm.includes('solve')
     case 'Suzzie Dollie':
       return rNorm.includes('suzzie') || rNorm.includes('dollie')
+    case 'IEXCEL Group':
     case 'IEXCEL GROUP':
       return rNorm.includes('iexcel')
     case 'AI Global Education & Migration':
       return rNorm.includes('aiglobal') || (rNorm.includes('ai') && rNorm.includes('global'))
+    case 'Asees Ur Rehman':
     case 'ASEES UR REHMAN':
       return rNorm.includes('asees') && (rNorm.includes('rehman') || rNorm.includes('rahman'))
     case 'Optimistic Education':
       return rNorm.includes('optimistic')
     case 'UniKey Global':
       return rNorm.includes('unikey')
+    case 'Expert Education':
+      return rNorm.includes('expertedu') || (rNorm.includes('expert') && rNorm.includes('education')) || rNorm === 'expert'
+    case 'Divya Makkar (Direct Agent)':
+      return rNorm.includes('divya') || rNorm.includes('makkar')
+    case 'Nishi Goyal (Direct Agent)':
+      return rNorm.includes('nishi') || rNorm.includes('goyal')
+    case 'Kartik (Direct Agent)':
+      return rNorm.includes('kartik')
+    case 'Merit Consultancy':
+      return rNorm.includes('merit')
     default:
       return rNorm.includes(tNorm) || tNorm.includes(rNorm)
   }
