@@ -7,6 +7,8 @@ import {
 } from '@/lib/services/agent-commission.service'
 import { PREDEFINED_AGENTS } from '@/lib/constants/aimt-agents'
 
+export const dynamic = 'force-dynamic'
+
 export async function GET() {
   try {
     const rules = await getAllAgentCommissionRules()

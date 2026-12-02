@@ -424,13 +424,13 @@ export default function ReportDataTable({
       list = list.filter((r) => {
         const normStatus = (r.status || '').toLowerCase().trim()
         if (targetStatus === 'current') {
-          return normStatus === 'current' || ['invoice raised', 'need advise', 'need advice', 'course end', 'payment received', 'partial paid', 'defaulter', 'paid to agent', 'paid agent'].includes(normStatus)
+          return normStatus === 'current' || ['invoice raised', 'need advise', 'need advice', 'course end', 'payment received', 'partial paid', 'defaulter', 'paid to agent', 'paid agent', 'invoice in future'].includes(normStatus)
         }
         return normStatus === targetStatus
       })
     }
 
-    // 2b. Mark Status Filter (Invoice Raised / Need Advise / Course End / Payment Received / Partial Paid / Defaulter / Paid to Agent / Blank)
+    // 2b. Mark Status Filter (Invoice Raised / Need Advise / Course End / Payment Received / Partial Paid / Defaulter / Paid to Agent / Invoice in Future / Blank)
     if (selectedMarkStatus !== 'all') {
       if (selectedMarkStatus === 'blank') {
         list = list.filter((r) => {
@@ -444,7 +444,8 @@ export default function ReportDataTable({
             !norm.includes('partial paid') &&
             !norm.includes('defaulter') &&
             !norm.includes('paid to agent') &&
-            !norm.includes('paid agent')
+            !norm.includes('paid agent') &&
+            !norm.includes('invoice in future')
           )
         })
       } else {
@@ -736,6 +737,7 @@ export default function ReportDataTable({
                 <option value="Partial Paid">Partial Paid</option>
                 <option value="Defaulter">Defaulter</option>
                 <option value="Paid to Agent">Paid to Agent</option>
+                <option value="Invoice in Future">Invoice in Future</option>
               </select>
               <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 size-3.5 text-slate-400 pointer-events-none" />
             </div>
@@ -1208,6 +1210,8 @@ export default function ReportDataTable({
                                     ? 'bg-[#DC2626] text-white shadow-2xs'
                                     : record.status === 'Paid to Agent' || record.status?.toLowerCase() === 'paid to agent' || record.status === 'Paid Agent' || record.status?.toLowerCase() === 'paid agent'
                                     ? 'bg-[#002D42] text-white shadow-2xs'
+                                    : record.status === 'Invoice in Future' || record.status?.toLowerCase() === 'invoice in future'
+                                    ? 'bg-[#DB2777] text-white shadow-2xs'
                                     : record.status.toLowerCase() === 'current'
                                     ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                                     : record.status.toLowerCase() === 'future'
@@ -1404,6 +1408,14 @@ export default function ReportDataTable({
                                 >
                                   <span className="size-2 rounded-full bg-[#002D42] shrink-0" />
                                   <span>7 Paid to Agent</span>
+                                </DropdownMenuCheckboxItem>
+                                <DropdownMenuCheckboxItem
+                                  checked={normStatus === 'Invoice in Future' || normStatus?.toLowerCase() === 'invoice in future'}
+                                  onCheckedChange={() => onStatusUpdate(record, (normStatus === 'Invoice in Future' || normStatus?.toLowerCase() === 'invoice in future') ? 'Current' : 'Invoice in Future')}
+                                  className="gap-2 cursor-pointer text-pink-700 focus:bg-pink-50 focus:text-pink-900 font-semibold text-xs"
+                                >
+                                  <span className="size-2 rounded-full bg-[#DB2777] shrink-0" />
+                                  <span>8 Invoice in Future</span>
                                 </DropdownMenuCheckboxItem>
                               </>
                             )}

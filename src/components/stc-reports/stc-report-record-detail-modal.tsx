@@ -170,6 +170,8 @@ export default function StcReportRecordDetailModal({
                       ? 'bg-[#DC2626] text-white shadow-2xs'
                       : record.status === 'Paid to Agent' || record.status?.toLowerCase() === 'paid to agent' || record.status === 'Paid Agent' || record.status?.toLowerCase() === 'paid agent'
                       ? 'bg-[#002D42] text-white shadow-2xs'
+                      : record.status === 'Invoice in Future' || record.status?.toLowerCase() === 'invoice in future'
+                      ? 'bg-[#DB2777] text-white shadow-2xs'
                       : 'bg-white/20 text-emerald-200'
                   }`}>
                     {record.status || 'Current'}

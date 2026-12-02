@@ -8,21 +8,24 @@
   },
   "Abdul Education": {
     "agentName": "Abdul Education",
-    "type": "fixed",
+    "type": "net_remainder",
     "rate": 4000,
-    "updatedAt": "2026-11-10T12:00:00.000Z"
+    "notes": "",
+    "updatedAt": "2026-12-02T06:43:40.569Z"
   },
   "Brightpath Consultancy Group": {
     "agentName": "Brightpath Consultancy Group",
-    "type": "fixed",
+    "type": "net_remainder",
     "rate": 4000,
-    "updatedAt": "2026-11-10T12:00:00.000Z"
+    "notes": "",
+    "updatedAt": "2026-12-02T06:43:54.017Z"
   },
   "Dream Education": {
     "agentName": "Dream Education",
-    "type": "fixed",
+    "type": "net_remainder",
     "rate": 4000,
-    "updatedAt": "2026-11-10T12:00:00.000Z"
+    "notes": "",
+    "updatedAt": "2026-12-02T06:44:07.116Z"
   },
   "Edlink Australia": {
     "agentName": "Edlink Australia",
@@ -38,33 +41,38 @@
   },
   "Grace International Education": {
     "agentName": "Grace International Education",
-    "type": "fixed",
+    "type": "net_remainder",
     "rate": 4500,
-    "updatedAt": "2026-11-10T12:00:00.000Z"
+    "notes": "",
+    "updatedAt": "2026-12-02T06:44:36.376Z"
   },
   "Marriott Education": {
     "agentName": "Marriott Education",
-    "type": "fixed",
+    "type": "net_remainder",
     "rate": 4500,
-    "updatedAt": "2026-11-10T12:00:00.000Z"
+    "notes": "",
+    "updatedAt": "2026-12-02T06:44:49.062Z"
   },
   "Muskan Consultants": {
     "agentName": "Muskan Consultants",
-    "type": "fixed",
+    "type": "net_remainder",
     "rate": 4500,
-    "updatedAt": "2026-11-10T12:00:00.000Z"
+    "notes": "",
+    "updatedAt": "2026-12-02T06:45:00.241Z"
   },
   "NexGen Consultants": {
     "agentName": "NexGen Consultants",
-    "type": "fixed",
+    "type": "net_remainder",
     "rate": 4000,
-    "updatedAt": "2026-11-10T12:00:00.000Z"
+    "notes": "",
+    "updatedAt": "2026-12-02T06:45:07.206Z"
   },
   "Oceanian Migration And Education Consultants": {
     "agentName": "Oceanian Migration And Education Consultants",
-    "type": "fixed",
+    "type": "net_remainder",
     "rate": 4000,
-    "updatedAt": "2026-11-10T12:00:00.000Z"
+    "notes": "",
+    "updatedAt": "2026-12-02T06:45:15.088Z"
   },
   "Rashi (Study Directions)": {
     "agentName": "Rashi (Study Directions)",
@@ -74,21 +82,24 @@
   },
   "Sanguine Migration": {
     "agentName": "Sanguine Migration",
-    "type": "fixed",
+    "type": "net_remainder",
     "rate": 4500,
-    "updatedAt": "2026-11-10T12:00:00.000Z"
+    "notes": "",
+    "updatedAt": "2026-12-02T06:45:42.771Z"
   },
   "Simran Consultant": {
     "agentName": "Simran Consultant",
     "type": "fixed",
     "rate": 2000,
-    "updatedAt": "2026-11-10T12:00:00.000Z"
+    "notes": "",
+    "updatedAt": "2026-12-02T06:45:53.016Z"
   },
   "Student Pro Education Consultancy": {
     "agentName": "Student Pro Education Consultancy",
-    "type": "fixed",
+    "type": "net_remainder",
     "rate": 4000,
-    "updatedAt": "2026-11-10T12:00:00.000Z"
+    "notes": "",
+    "updatedAt": "2026-12-02T06:46:03.640Z"
   },
   "Study Directions": {
     "agentName": "Study Directions",
@@ -98,15 +109,17 @@
   },
   "VicPak Education Migration": {
     "agentName": "VicPak Education Migration",
-    "type": "fixed",
+    "type": "net_remainder",
     "rate": 4000,
-    "updatedAt": "2026-11-10T12:00:00.000Z"
+    "notes": "",
+    "updatedAt": "2026-12-02T06:46:41.047Z"
   },
   "World Class Consultant": {
     "agentName": "World Class Consultant",
-    "type": "fixed",
+    "type": "net_remainder",
     "rate": 4000,
-    "updatedAt": "2026-11-10T12:00:00.000Z"
+    "notes": "",
+    "updatedAt": "2026-12-02T06:46:51.291Z"
   },
   "ZEN Migration & Education Services": {
     "agentName": "ZEN Migration & Education Services",
@@ -120,8 +133,8 @@
     "rate": 500,
     "updatedAt": "2026-11-10T12:00:00.000Z"
   },
-  "ASEES AHMED": {
-    "agentName": "ASEES AHMED",
+  "Asees Ahmed": {
+    "agentName": "Asees Ahmed",
     "type": "fixed",
     "rate": 500,
     "updatedAt": "2026-11-10T12:00:00.000Z"
@@ -155,5 +168,18 @@
     "type": "percentage",
     "rate": 35,
     "updatedAt": "2026-11-10T12:00:00.000Z"
+  },
+  "ASEES AHMED": {
+    "agentName": "ASEES AHMED",
+    "type": "fixed",
+    "rate": 500,
+    "updatedAt": "2026-11-10T12:00:00.000Z"
+  },
+  "ASEES UR REHMAN": {
+    "agentName": "ASEES UR REHMAN",
+    "type": "fixed",
+    "rate": 500,
+    "notes": "",
+    "updatedAt": "2026-12-02T06:47:28.698Z"
   }
 }

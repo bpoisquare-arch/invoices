@@ -751,3 +751,14 @@ model Note {
   @@index([isPinned], map: "idx_notes_is_pinned")
   @@map("notes")
 }
+
+// 29. AIMT AGENT COMMISSION RULES
+model AimtAgentCommissionRule {
+  agentName String   @id @map("agent_name") @db.VarChar(255)
+  type      String   @db.VarChar(50)
+  rate      Decimal  @default(0.00) @db.Decimal(14, 2)
+  notes     String?  @db.Text
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@map("aimt_agent_commission_rules")
+}

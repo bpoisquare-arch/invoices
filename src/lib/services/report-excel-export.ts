@@ -11,6 +11,7 @@ const MARK_MAP: Record<string, string> = {
   'defaulter': 'Defaulter',
   'paid to agent': 'Paid to Agent',
   'paid agent': 'Paid to Agent',
+  'invoice in future': 'Invoice in Future',
 }
 
 const STANDARD_MAP: Record<string, string> = {
@@ -204,6 +205,11 @@ export async function generateStyledReportExcel({
     pattern: 'solid',
     fgColor: { argb: 'FF002D42' }, // #002D42 Deep Navy Blue
   }
+  const invoiceInFutureFill: ExcelJS.Fill = {
+    type: 'pattern',
+    pattern: 'solid',
+    fgColor: { argb: 'FFFCE7F3' }, // Soft Pink
+  }
 
   // Fills for Student ID Status
   const currentStatusFill: ExcelJS.Fill = {
@@ -341,6 +347,9 @@ export async function generateStyledReportExcel({
         } else if (markStatus === 'Paid to Agent' || markStatus === 'Paid Agent') {
           cell.fill = paidAgentFill
           cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FFFFFFFF' } }
+        } else if (markStatus === 'Invoice in Future') {
+          cell.fill = invoiceInFutureFill
+          cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF9D174D' } }
         } else if (markStatus === '-') {
           cell.font = { name: 'Calibri', size: 10, color: { argb: 'FF888888' } }
         }

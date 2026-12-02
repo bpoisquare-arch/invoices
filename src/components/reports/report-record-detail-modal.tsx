@@ -166,6 +166,8 @@ export default function ReportRecordDetailModal({
                       ? 'bg-[#DC2626] text-white shadow-2xs'
                       : record.status === 'Paid to Agent' || record.status?.toLowerCase() === 'paid to agent' || record.status === 'Paid Agent' || record.status?.toLowerCase() === 'paid agent'
                       ? 'bg-[#002D42] text-white shadow-2xs'
+                      : record.status === 'Invoice in Future' || record.status?.toLowerCase() === 'invoice in future'
+                      ? 'bg-[#DB2777] text-white shadow-2xs'
                       : record.status?.toLowerCase() === 'current'
                       ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30'
                       : record.status?.toLowerCase() === 'future'
