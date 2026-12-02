@@ -113,14 +113,12 @@ function matchSpecificAgent(recordAgent: string, targetAgent: string): boolean {
       return rNorm.includes('rashi')
     case 'Sanguine Migration':
       return rNorm.includes('sanguine')
-    case 'Simran (Direct Agent)':
-      return rNorm === 'simran' || (rNorm.includes('simran') && rNorm.includes('direct'))
     case 'Simran Consultant':
-      return rNorm.includes('simran') && !rNorm.includes('direct')
+      return rNorm.includes('simran')
     case 'Student Pro Education Consultancy':
       return rNorm.includes('studentpro') || (rNorm.includes('student') && rNorm.includes('pro'))
     case 'Study Directions':
-      return rNorm.includes('studydirection') && !rNorm.includes('rashi')
+      return rNorm.includes('studydirection')
     case 'Ubaid Raza':
       return rNorm.includes('ubaid')
     case 'Umais Ahmed':
@@ -133,18 +131,6 @@ function matchSpecificAgent(recordAgent: string, targetAgent: string): boolean {
       return rNorm.includes('zen')
     case 'Zunair Imtiaz':
       return rNorm.includes('zunair')
-    case 'Asees (Direct Agent)':
-      return (
-        rNorm.includes('asees') &&
-        (rNorm.includes('direct') ||
-          (!rNorm.includes('ahmed') &&
-            !rNorm.includes('ahmad') &&
-            !rNorm.includes('rehman') &&
-            !rNorm.includes('rahman')))
-      )
-    case 'Asees Ahmed':
-    case 'ASEES AHMED':
-      return rNorm.includes('asees') && (rNorm.includes('ahmed') || rNorm.includes('ahmad')) && !rNorm.includes('rehman') && !rNorm.includes('rahman')
     case 'Solve Education & Migration':
       return rNorm.includes('solve')
     case 'Suzzie Dollie':
@@ -171,6 +157,52 @@ function matchSpecificAgent(recordAgent: string, targetAgent: string): boolean {
       return rNorm.includes('kartik')
     case 'Merit Consultancy':
       return rNorm.includes('merit')
+    case 'AEG Study and Travel & Aussy Education Group':
+      return rNorm.includes('aeg') || rNorm.includes('aussy')
+    case 'Atlas Education':
+      return rNorm.includes('atlasedu') || rNorm === 'atlas' || (rNorm.includes('atlas') && rNorm.includes('education'))
+    case 'Australia Study PTY LTD':
+      return rNorm.includes('australiastudy')
+    case 'YES Education':
+      return rNorm.includes('yesedu') || rNorm === 'yes' || (rNorm.includes('yes') && rNorm.includes('education'))
+    case 'Balance Education':
+      return rNorm.includes('balanceedu') || rNorm === 'balance' || (rNorm.includes('balance') && rNorm.includes('education'))
+    case 'Danfe International':
+      return rNorm.includes('danfe')
+    case 'Discover Education':
+      return rNorm.includes('discoveredu') || rNorm === 'discover' || (rNorm.includes('discover') && rNorm.includes('education'))
+    case 'Down Under Education Pty Ltd':
+      return rNorm.includes('downunder')
+    case 'Education Aware':
+      return rNorm.includes('educationaware') || rNorm.includes('eduaware')
+    case 'First One Education Migration':
+      return rNorm.includes('firstone')
+    case 'HOPE EDUCATION AND VISA CENTRE':
+      return rNorm.includes('hopeedu') || (rNorm.includes('hope') && (rNorm.includes('education') || rNorm.includes('visa')))
+    case 'IAE Edu Net':
+      return rNorm.includes('iaeedunet') || rNorm.includes('iaeeducation') || rNorm.startsWith('iae')
+    case 'NZAVI CONSULTING':
+      return rNorm.includes('nzavi')
+    case 'RACC International':
+      return rNorm.includes('racc')
+    case 'Sparkle Plus Consulting':
+      return rNorm.includes('sparkle')
+    case 'Star Smile Education':
+      return rNorm.includes('starsmile')
+    case 'Stellar Education & Visa Centre':
+      return rNorm.includes('stellar')
+    case 'Think Higher Consultants':
+      return rNorm.includes('thinkhigher')
+    case 'Tycoon Education':
+      return rNorm.includes('tycoon')
+    case 'U&I Global':
+      return rNorm.includes('uiglobal') || rNorm.includes('uandi')
+    case 'Universal Study & Visa Services':
+      return rNorm.includes('universalstudy') || (rNorm.includes('universal') && (rNorm.includes('study') || rNorm.includes('visa')))
+    case 'Victory Education':
+      return rNorm.includes('victoryedu') || rNorm === 'victory' || (rNorm.includes('victory') && rNorm.includes('education'))
+    case 'Xuan Education & Migration Services (XMES':
+      return rNorm.includes('xuan') || rNorm.includes('xmes')
     default:
       return rNorm.includes(tNorm) || tNorm.includes(rNorm)
   }
