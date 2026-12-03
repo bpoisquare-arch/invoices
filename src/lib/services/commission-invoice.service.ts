@@ -22,6 +22,9 @@ export interface CommissionInvoice {
   items: CommissionInvoiceItem[]
   paymentMethod?: 'Cash' | 'Bank'
   bankTransactionId?: string
+  abn?: string
+  bsb?: string
+  accountNumber?: string
   slips?: ReportSlip[]
   notes?: string
   payoutLogId?: string
@@ -54,6 +57,9 @@ async function ensureCommissionInvoicesTable(): Promise<void> {
         items LONGTEXT NOT NULL,
         payment_method VARCHAR(50) NULL,
         bank_transaction_id VARCHAR(255) NULL,
+        abn VARCHAR(100) NULL,
+        bsb VARCHAR(100) NULL,
+        account_number VARCHAR(100) NULL,
         slips LONGTEXT NULL,
         notes TEXT NULL,
         payout_log_id VARCHAR(255) NULL,
@@ -106,6 +112,9 @@ export async function getAllCommissionInvoices(): Promise<CommissionInvoice[]> {
         items: string
         payment_method: string | null
         bank_transaction_id: string | null
+        abn: string | null
+        bsb: string | null
+        account_number: string | null
         slips: string | null
         notes: string | null
         payout_log_id: string | null
@@ -162,6 +171,9 @@ export async function getAllCommissionInvoices(): Promise<CommissionInvoice[]> {
         items: parseJsonSafe<CommissionInvoiceItem[]>(r.items, []),
         paymentMethod: (r.payment_method as 'Cash' | 'Bank') || undefined,
         bankTransactionId: r.bank_transaction_id || '',
+        abn: r.abn || '',
+        bsb: r.bsb || '',
+        accountNumber: r.account_number || '',
         slips: parseJsonSafe<ReportSlip[]>(r.slips, []),
         notes: r.notes || '',
         payoutLogId: r.payout_log_id || undefined,
@@ -221,6 +233,9 @@ export async function createCommissionInvoice(params: {
   description?: string
   paymentMethod?: 'Cash' | 'Bank'
   bankTransactionId?: string
+  abn?: string
+  bsb?: string
+  accountNumber?: string
   slips?: ReportSlip[]
   notes?: string
   payoutLogId?: string
@@ -255,6 +270,9 @@ export async function createCommissionInvoice(params: {
     ],
     paymentMethod: params.paymentMethod || 'Cash',
     bankTransactionId: params.bankTransactionId?.trim() || '',
+    abn: params.abn?.trim() || '',
+    bsb: params.bsb?.trim() || '',
+    accountNumber: params.accountNumber?.trim() || '',
     slips: params.slips || [],
     notes: params.notes?.trim() || '',
     payoutLogId: params.payoutLogId,
@@ -267,8 +285,8 @@ export async function createCommissionInvoice(params: {
     await ensureCommissionInvoicesTable()
     await prisma.$executeRawUnsafe(
       `INSERT INTO aimt_commission_invoices
-       (id, reference_number, invoice_date, due_date, agency_name, total_amount, currency, description, items, payment_method, bank_transaction_id, slips, notes, payout_log_id, allocated_students_count, created_by, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       (id, reference_number, invoice_date, due_date, agency_name, total_amount, currency, description, items, payment_method, bank_transaction_id, abn, bsb, account_number, slips, notes, payout_log_id, allocated_students_count, created_by, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON DUPLICATE KEY UPDATE
          invoice_date = VALUES(invoice_date),
          due_date = VALUES(due_date),
@@ -279,6 +297,9 @@ export async function createCommissionInvoice(params: {
          items = VALUES(items),
          payment_method = VALUES(payment_method),
          bank_transaction_id = VALUES(bank_transaction_id),
+         abn = VALUES(abn),
+         bsb = VALUES(bsb),
+         account_number = VALUES(account_number),
          slips = VALUES(slips),
          notes = VALUES(notes),
          payout_log_id = VALUES(payout_log_id),
@@ -295,6 +316,9 @@ export async function createCommissionInvoice(params: {
       JSON.stringify(newInvoice.items),
       newInvoice.paymentMethod || 'Cash',
       newInvoice.bankTransactionId || '',
+      newInvoice.abn || '',
+      newInvoice.bsb || '',
+      newInvoice.accountNumber || '',
       JSON.stringify(newInvoice.slips || []),
       newInvoice.notes || '',
       newInvoice.payoutLogId || null,

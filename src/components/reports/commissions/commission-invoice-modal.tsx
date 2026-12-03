@@ -21,6 +21,9 @@ export interface CommissionInvoiceModalData {
   amount: number
   description?: string
   notes?: string
+  abn?: string
+  bsb?: string
+  accountNumber?: string
 }
 
 interface CommissionInvoiceModalProps {
@@ -81,6 +84,9 @@ export default function CommissionInvoiceModal({
         amount: data.amount,
         description: data.description,
         notes: data.notes,
+        abn: data.abn,
+        bsb: data.bsb,
+        accountNumber: data.accountNumber,
       })
     } catch (err) {
       console.warn('Direct jsPDF download failed, falling back to server PDF route:', err)
@@ -205,6 +211,13 @@ export default function CommissionInvoiceModal({
                 <div className="font-black text-slate-900 text-base uppercase tracking-tight">
                   {data.agencyName}
                 </div>
+                {(data.abn || data.bsb || data.accountNumber) && (
+                  <div className="text-[11px] text-slate-600 font-mono space-y-0.5 bg-slate-50 border border-slate-200/80 rounded-lg px-2.5 py-1.5 inline-block text-right">
+                    {data.abn && <div><span className="font-sans font-semibold text-slate-500">ABN:</span> {data.abn}</div>}
+                    {data.bsb && <div><span className="font-sans font-semibold text-slate-500">BSB:</span> {data.bsb}</div>}
+                    {data.accountNumber && <div><span className="font-sans font-semibold text-slate-500">Account No:</span> {data.accountNumber}</div>}
+                  </div>
+                )}
 
                 <div className="space-y-2 text-xs">
                   <div>

@@ -792,6 +792,9 @@ model AimtAgencyPayoutLog {
   bankTransactionId     String?  @map("bank_transaction_id") @db.VarChar(255)
   reference             String?  @db.VarChar(255)
   invoiceReference      String?  @map("invoice_reference") @db.VarChar(100)
+  abn                   String?  @db.VarChar(100)
+  bsb                   String?  @db.VarChar(100)
+  accountNumber         String?  @map("account_number") @db.VarChar(100)
   slips                 String?  @db.LongText
   notes                 String?  @db.Text
   allocatedStudentCount Int      @default(0) @map("allocated_student_count")
@@ -813,6 +816,9 @@ model AimtCommissionInvoice {
   items                  String   @db.LongText
   paymentMethod          String?  @map("payment_method") @db.VarChar(50)
   bankTransactionId      String?  @map("bank_transaction_id") @db.VarChar(255)
+  abn                    String?  @db.VarChar(100)
+  bsb                    String?  @db.VarChar(100)
+  accountNumber          String?  @map("account_number") @db.VarChar(100)
   slips                  String?  @db.LongText
   notes                  String?  @db.Text
   payoutLogId            String?  @map("payout_log_id") @db.VarChar(255)

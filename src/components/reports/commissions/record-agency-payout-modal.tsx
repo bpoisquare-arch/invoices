@@ -66,6 +66,9 @@ export default function RecordAgencyPayoutModal({
   const [paymentMethod, setPaymentMethod] = useState<'Cash' | 'Bank'>('Cash')
   const [paymentDate, setPaymentDate] = useState<string>('')
   const [bankTransactionId, setBankTransactionId] = useState<string>('')
+  const [abn, setAbn] = useState<string>('')
+  const [bsb, setBsb] = useState<string>('')
+  const [accountNumber, setAccountNumber] = useState<string>('')
   const [notes, setNotes] = useState<string>('')
   const [slips, setSlips] = useState<ReportSlip[]>([])
 
@@ -88,6 +91,9 @@ export default function RecordAgencyPayoutModal({
       setPaymentDate(today)
       setPaymentMethod('Cash')
       setBankTransactionId('')
+      setAbn('')
+      setBsb('')
+      setAccountNumber('')
       setNotes('')
       setSlips([])
       setInvoiceModalData(null)
@@ -133,6 +139,9 @@ export default function RecordAgencyPayoutModal({
           paymentMethod,
           bankTransactionId: paymentMethod === 'Bank' ? bankTransactionId.trim() : '',
           reference: finalReference,
+          abn: abn.trim(),
+          bsb: bsb.trim(),
+          accountNumber: accountNumber.trim(),
           slips: paymentMethod === 'Bank' ? slips : [],
           notes: notes.trim(),
           students: agencyData.students,
@@ -155,6 +164,9 @@ export default function RecordAgencyPayoutModal({
           amount: data.invoice.totalAmount || numAmount,
           description: data.invoice.description,
           notes: data.invoice.notes,
+          abn: data.invoice.abn || abn.trim(),
+          bsb: data.invoice.bsb || bsb.trim(),
+          accountNumber: data.invoice.accountNumber || accountNumber.trim(),
         })
         setInvoiceModalOpen(true)
       }
@@ -331,6 +343,46 @@ export default function RecordAgencyPayoutModal({
                 onChange={(e) => setPaymentDate(e.target.value)}
                 className="h-10 text-xs font-medium [color-scheme:light]"
               />
+            </div>
+
+            {/* Agency Tax & Bank Details (Manual Entry: ABN, BSB, Account No) */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+              <div>
+                <label className="text-xs font-semibold text-slate-600 block mb-1">
+                  ABN
+                </label>
+                <Input
+                  type="text"
+                  value={abn}
+                  onChange={(e) => setAbn(e.target.value)}
+                  placeholder="e.g. 12 345 678 901"
+                  className="h-10 text-xs font-mono"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-slate-600 block mb-1">
+                  BSB
+                </label>
+                <Input
+                  type="text"
+                  value={bsb}
+                  onChange={(e) => setBsb(e.target.value)}
+                  placeholder="e.g. 062-000"
+                  className="h-10 text-xs font-mono"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-slate-600 block mb-1">
+                  Account No:
+                </label>
+                <Input
+                  type="text"
+                  value={accountNumber}
+                  onChange={(e) => setAccountNumber(e.target.value)}
+                  placeholder="e.g. 1234 5678"
+                  className="h-10 text-xs font-mono"
+                />
+              </div>
             </div>
 
             {/* CASH FIELDS */}

@@ -29,6 +29,9 @@ export async function GET(req: NextRequest) {
       amount: invoice.totalAmount,
       description: invoice.description,
       notes: invoice.notes,
+      abn: invoice.abn,
+      bsb: invoice.bsb,
+      accountNumber: invoice.accountNumber,
     })
 
     const pdfBuffer = Buffer.from(doc.output('arraybuffer'))

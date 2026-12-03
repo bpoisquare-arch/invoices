@@ -19,6 +19,9 @@ export interface StudentCommissionPayout {
   bankTransactionId?: string
   reference?: string
   invoiceReference?: string
+  abn?: string
+  bsb?: string
+  accountNumber?: string
   slips?: ReportSlip[]
   notes?: string
   updatedAt: string
@@ -33,6 +36,9 @@ export interface AgencyPayoutLog {
   bankTransactionId?: string
   reference?: string
   invoiceReference?: string
+  abn?: string
+  bsb?: string
+  accountNumber?: string
   slips?: ReportSlip[]
   notes?: string
   allocatedStudentCount: number
@@ -68,6 +74,9 @@ async function ensurePayoutTables(): Promise<void> {
         bank_transaction_id VARCHAR(255) NULL,
         reference VARCHAR(255) NULL,
         invoice_reference VARCHAR(100) NULL,
+        abn VARCHAR(100) NULL,
+        bsb VARCHAR(100) NULL,
+        account_number VARCHAR(100) NULL,
         slips LONGTEXT NULL,
         notes TEXT NULL,
         updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3)
@@ -83,6 +92,9 @@ async function ensurePayoutTables(): Promise<void> {
         bank_transaction_id VARCHAR(255) NULL,
         reference VARCHAR(255) NULL,
         invoice_reference VARCHAR(100) NULL,
+        abn VARCHAR(100) NULL,
+        bsb VARCHAR(100) NULL,
+        account_number VARCHAR(100) NULL,
         slips LONGTEXT NULL,
         notes TEXT NULL,
         allocated_student_count INT NOT NULL DEFAULT 0,
@@ -220,6 +232,9 @@ export async function getAllCommissionPayouts(): Promise<Record<string, StudentC
         bankTransactionId: r.bank_transaction_id || '',
         reference: r.reference || '',
         invoiceReference: r.invoice_reference || '',
+        abn: r.abn || '',
+        bsb: r.bsb || '',
+        accountNumber: r.account_number || '',
         slips: parseJsonSafe<ReportSlip[]>(r.slips, []),
         notes: r.notes || '',
         updatedAt: isNaN(updatedDate.getTime()) ? new Date().toISOString() : updatedDate.toISOString(),
@@ -281,6 +296,9 @@ export async function getAllAgencyPayoutLogs(): Promise<AgencyPayoutLog[]> {
         bankTransactionId: r.bank_transaction_id || '',
         reference: r.reference || '',
         invoiceReference: r.invoice_reference || '',
+        abn: r.abn || '',
+        bsb: r.bsb || '',
+        accountNumber: r.account_number || '',
         slips: parseJsonSafe<ReportSlip[]>(r.slips, []),
         notes: r.notes || '',
         allocatedStudentCount: Number(r.allocated_student_count) || 0,
@@ -308,6 +326,9 @@ export async function saveCommissionPayout(params: {
   bankTransactionId?: string
   reference?: string
   invoiceReference?: string
+  abn?: string
+  bsb?: string
+  accountNumber?: string
   slips?: ReportSlip[]
 }): Promise<StudentCommissionPayout> {
   const now = new Date().toISOString()
@@ -371,6 +392,9 @@ export async function saveAgencyBulkPayout(params: {
   bankTransactionId?: string
   reference?: string
   invoiceReference?: string
+  abn?: string
+  bsb?: string
+  accountNumber?: string
   slips?: ReportSlip[]
   notes?: string
   students: Array<{
@@ -478,6 +502,9 @@ export async function saveAgencyBulkPayout(params: {
       invoiceDate: paymentDate,
       paymentMethod,
       bankTransactionId,
+      abn: params.abn,
+      bsb: params.bsb,
+      accountNumber: params.accountNumber,
       slips,
       notes: params.notes,
       allocatedStudentsCount: allocatedStudentCount,
@@ -496,6 +523,9 @@ export async function saveAgencyBulkPayout(params: {
     bankTransactionId,
     reference: params.reference || bankTransactionId || finalInvoiceRef || '',
     invoiceReference: finalInvoiceRef,
+    abn: params.abn?.trim() || '',
+    bsb: params.bsb?.trim() || '',
+    accountNumber: params.accountNumber?.trim() || '',
     slips,
     notes: params.notes || '',
     allocatedStudentCount,
@@ -504,8 +534,8 @@ export async function saveAgencyBulkPayout(params: {
 
   await prisma.$executeRawUnsafe(
     `INSERT INTO aimt_agency_payout_logs
-     (id, agent_name, amount_paid, payment_date, payment_method, bank_transaction_id, reference, invoice_reference, slips, notes, allocated_student_count, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+     (id, agent_name, amount_paid, payment_date, payment_method, bank_transaction_id, reference, invoice_reference, abn, bsb, account_number, slips, notes, allocated_student_count, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     payoutLog.id,
     payoutLog.agentName,
     payoutLog.amountPaid,
@@ -514,6 +544,9 @@ export async function saveAgencyBulkPayout(params: {
     payoutLog.bankTransactionId || '',
     payoutLog.reference || '',
     payoutLog.invoiceReference || '',
+    payoutLog.abn || '',
+    payoutLog.bsb || '',
+    payoutLog.accountNumber || '',
     JSON.stringify(payoutLog.slips || []),
     payoutLog.notes || '',
     payoutLog.allocatedStudentCount,

@@ -9,6 +9,9 @@ export interface CommissionInvoicePdfData {
   description?: string
   notes?: string
   dueDate?: string
+  abn?: string
+  bsb?: string
+  accountNumber?: string
 }
 
 function formatDateDisplay(dateStr?: string): string {
@@ -244,6 +247,47 @@ export function buildCommissionInvoicePdfDoc(data: CommissionInvoicePdfData): js
   doc.setTextColor(30, 30, 30)
   const dueDateDisplay = formatDateDisplay(data.dueDate || data.invoiceDate)
   doc.text(dueDateDisplay, rightX - 2, sumY, { align: 'right' })
+
+  // 7b. Agency Tax & Bank Details (ABN, BSB, Account No.) if provided
+  const hasAbn = Boolean(data.abn && data.abn.trim())
+  const hasBsb = Boolean(data.bsb && data.bsb.trim())
+  const hasAcc = Boolean(data.accountNumber && data.accountNumber.trim())
+  if (hasAbn || hasBsb || hasAcc) {
+    let bankY = tableY + 12
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(8)
+    doc.setTextColor(100, 110, 125)
+    doc.text('AGENCY TAX & BANK DETAILS', marginX, bankY)
+
+    bankY += 5.5
+    doc.setFontSize(8.5)
+    if (hasAbn) {
+      doc.setFont('helvetica', 'bold')
+      doc.setTextColor(70, 80, 95)
+      doc.text('ABN:', marginX, bankY)
+      doc.setFont('courier', 'bold')
+      doc.setTextColor(20, 20, 20)
+      doc.text(data.abn!.trim(), marginX + 24, bankY)
+      bankY += 5
+    }
+    if (hasBsb) {
+      doc.setFont('helvetica', 'bold')
+      doc.setTextColor(70, 80, 95)
+      doc.text('BSB:', marginX, bankY)
+      doc.setFont('courier', 'bold')
+      doc.setTextColor(20, 20, 20)
+      doc.text(data.bsb!.trim(), marginX + 24, bankY)
+      bankY += 5
+    }
+    if (hasAcc) {
+      doc.setFont('helvetica', 'bold')
+      doc.setTextColor(70, 80, 95)
+      doc.text('Account No:', marginX, bankY)
+      doc.setFont('courier', 'bold')
+      doc.setTextColor(20, 20, 20)
+      doc.text(data.accountNumber!.trim(), marginX + 24, bankY)
+    }
+  }
 
   // 8. Footer (Centered at bottom)
   const footerY = pageHeight - 20

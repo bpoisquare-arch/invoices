@@ -197,6 +197,9 @@ export default function CommissionInvoicesHistoryPage() {
       amount: inv.totalAmount,
       description: inv.description,
       notes: inv.notes,
+      abn: inv.abn,
+      bsb: inv.bsb,
+      accountNumber: inv.accountNumber,
     })
     setPreviewModalOpen(true)
   }
@@ -219,6 +222,9 @@ export default function CommissionInvoicesHistoryPage() {
         amount: inv.totalAmount,
         description: inv.description,
         notes: inv.notes,
+        abn: inv.abn,
+        bsb: inv.bsb,
+        accountNumber: inv.accountNumber,
       })
     } catch (err) {
       console.warn('Direct jsPDF download failed, falling back to server route:', err)
