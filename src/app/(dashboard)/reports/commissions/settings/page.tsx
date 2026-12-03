@@ -43,7 +43,7 @@ export default function AgentCommissionSettingsPage() {
   const fetchSettings = useCallback(async () => {
     setIsLoading(true)
     try {
-      const res = await fetch('/api/reports/commissions/settings')
+      const res = await fetch('/api/reports/commissions/settings', { cache: 'no-store' })
       const data = await res.json()
       if (data.success) {
         if (Array.isArray(data.agents) && data.agents.length > 0) {

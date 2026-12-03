@@ -51,8 +51,58 @@ const AGENCY_LOGS_FILE = path.join(
   'aimt_agency_payout_logs.json'
 )
 
-let inMemoryPayouts: Record<string, StudentCommissionPayout> | null = null
-let inMemoryAgencyLogs: AgencyPayoutLog[] | null = null
+let payoutTablesEnsured = false
+
+async function ensurePayoutTables(): Promise<void> {
+  if (payoutTablesEnsured) return
+  try {
+    await prisma.$executeRawUnsafe(
+      `CREATE TABLE IF NOT EXISTS aimt_student_commission_payouts (
+        record_id VARCHAR(255) NOT NULL PRIMARY KEY,
+        student_id VARCHAR(100) NULL,
+        student_name VARCHAR(255) NULL,
+        agent_name VARCHAR(255) NULL,
+        commission_paid DECIMAL(14, 2) NOT NULL DEFAULT 0.00,
+        payment_date VARCHAR(100) NULL,
+        payment_method VARCHAR(50) NULL,
+        bank_transaction_id VARCHAR(255) NULL,
+        reference VARCHAR(255) NULL,
+        invoice_reference VARCHAR(100) NULL,
+        slips LONGTEXT NULL,
+        notes TEXT NULL,
+        updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`
+    )
+    await prisma.$executeRawUnsafe(
+      `CREATE TABLE IF NOT EXISTS aimt_agency_payout_logs (
+        id VARCHAR(255) NOT NULL PRIMARY KEY,
+        agent_name VARCHAR(255) NOT NULL,
+        amount_paid DECIMAL(14, 2) NOT NULL DEFAULT 0.00,
+        payment_date VARCHAR(100) NOT NULL,
+        payment_method VARCHAR(50) NULL,
+        bank_transaction_id VARCHAR(255) NULL,
+        reference VARCHAR(255) NULL,
+        invoice_reference VARCHAR(100) NULL,
+        slips LONGTEXT NULL,
+        notes TEXT NULL,
+        allocated_student_count INT NOT NULL DEFAULT 0,
+        created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`
+    )
+    payoutTablesEnsured = true
+  } catch (err) {
+    console.error('Error ensuring payout tables:', err)
+  }
+}
+
+function parseJsonSafe<T>(val: string | null | undefined, fallback: T): T {
+  if (!val) return fallback
+  try {
+    return JSON.parse(val) as T
+  } catch {
+    return fallback
+  }
+}
 
 function readPayoutsFromFile(): Record<string, StudentCommissionPayout> {
   try {
@@ -64,18 +114,6 @@ function readPayoutsFromFile(): Record<string, StudentCommissionPayout> {
   } catch (error) {
     console.error('Error reading student commission payouts file:', error)
     return {}
-  }
-}
-
-function writePayoutsToFile(payouts: Record<string, StudentCommissionPayout>): void {
-  try {
-    const dir = path.dirname(PAYOUTS_FILE)
-    if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true })
-    }
-    fs.writeFileSync(PAYOUTS_FILE, JSON.stringify(payouts, null, 2), 'utf-8')
-  } catch (error) {
-    console.error('Error writing student commission payouts file:', error)
   }
 }
 
@@ -92,44 +130,171 @@ function readAgencyLogsFromFile(): AgencyPayoutLog[] {
   }
 }
 
-function writeAgencyLogsToFile(logs: AgencyPayoutLog[]): void {
-  try {
-    const dir = path.dirname(AGENCY_LOGS_FILE)
-    if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true })
-    }
-    fs.writeFileSync(AGENCY_LOGS_FILE, JSON.stringify(logs, null, 2), 'utf-8')
-  } catch (error) {
-    console.error('Error writing agency payout logs file:', error)
-  }
+async function upsertStudentPayoutRow(p: StudentCommissionPayout): Promise<void> {
+  await prisma.$executeRawUnsafe(
+    `INSERT INTO aimt_student_commission_payouts
+     (record_id, student_id, student_name, agent_name, commission_paid, payment_date, payment_method, bank_transaction_id, reference, invoice_reference, slips, notes, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+     ON DUPLICATE KEY UPDATE
+       student_id = VALUES(student_id),
+       student_name = VALUES(student_name),
+       agent_name = VALUES(agent_name),
+       commission_paid = VALUES(commission_paid),
+       payment_date = VALUES(payment_date),
+       payment_method = VALUES(payment_method),
+       bank_transaction_id = VALUES(bank_transaction_id),
+       reference = VALUES(reference),
+       invoice_reference = VALUES(invoice_reference),
+       slips = VALUES(slips),
+       notes = VALUES(notes),
+       updated_at = VALUES(updated_at)`,
+    p.recordId,
+    p.studentId || null,
+    p.studentName || '',
+    p.agentName || '',
+    Math.max(0, Number(p.commissionPaid) || 0),
+    p.paymentDate || null,
+    p.paymentMethod || 'Bank',
+    p.bankTransactionId || '',
+    p.reference || '',
+    p.invoiceReference || '',
+    JSON.stringify(p.slips || []),
+    p.notes || '',
+    p.updatedAt ? new Date(p.updatedAt) : new Date()
+  )
 }
 
 /**
- * Get all student commission payouts mapped by recordId
+ * Get all student commission payouts mapped by recordId (from live MySQL)
  */
 export async function getAllCommissionPayouts(): Promise<Record<string, StudentCommissionPayout>> {
-  if (inMemoryPayouts) {
-    return inMemoryPayouts
+  try {
+    await ensurePayoutTables()
+    let rows = await prisma.$queryRawUnsafe<any[]>(
+      'SELECT * FROM aimt_student_commission_payouts'
+    )
+
+    // One-time migration from local JSON or aimt_report_records.extra_data if table is empty
+    if (!rows || rows.length === 0) {
+      const seedMap: Record<string, StudentCommissionPayout> = { ...readPayoutsFromFile() }
+      try {
+        const dbRecs = await prisma.aimtReportRecord.findMany({
+          select: { id: true, studentId: true, studentName: true, agent: true, extraData: true },
+        })
+        for (const rec of dbRecs) {
+          const ex = (rec.extraData as Record<string, any>) || {}
+          if (ex.commission_payout && typeof ex.commission_payout === 'object') {
+            seedMap[rec.id] = {
+              ...ex.commission_payout,
+              recordId: rec.id,
+              studentId: ex.commission_payout.studentId ?? rec.studentId ?? null,
+              studentName: ex.commission_payout.studentName || rec.studentName || '',
+              agentName: ex.commission_payout.agentName || rec.agent || '',
+            }
+          }
+        }
+      } catch {}
+
+      const entries = Object.values(seedMap)
+      if (entries.length > 0) {
+        for (const item of entries) {
+          try {
+            await upsertStudentPayoutRow(item)
+          } catch {}
+        }
+        rows = await prisma.$queryRawUnsafe<any[]>('SELECT * FROM aimt_student_commission_payouts')
+      }
+    }
+
+    const map: Record<string, StudentCommissionPayout> = {}
+    for (const r of rows || []) {
+      const updatedDate = r.updated_at instanceof Date ? r.updated_at : new Date(r.updated_at)
+      map[r.record_id] = {
+        recordId: r.record_id,
+        studentId: r.student_id || null,
+        studentName: r.student_name || '',
+        agentName: r.agent_name || '',
+        commissionPaid: Number(r.commission_paid) || 0,
+        paymentDate: r.payment_date || undefined,
+        paymentMethod: (r.payment_method as 'Cash' | 'Bank') || 'Bank',
+        bankTransactionId: r.bank_transaction_id || '',
+        reference: r.reference || '',
+        invoiceReference: r.invoice_reference || '',
+        slips: parseJsonSafe<ReportSlip[]>(r.slips, []),
+        notes: r.notes || '',
+        updatedAt: isNaN(updatedDate.getTime()) ? new Date().toISOString() : updatedDate.toISOString(),
+      }
+    }
+    return map
+  } catch (error) {
+    console.error('MySQL getAllCommissionPayouts failed, falling back to local file:', error)
+    return readPayoutsFromFile()
   }
-  const payouts = readPayoutsFromFile()
-  inMemoryPayouts = payouts
-  return payouts
 }
 
 /**
- * Get all agency disbursement logs
+ * Get all agency disbursement logs (from live MySQL)
  */
 export async function getAllAgencyPayoutLogs(): Promise<AgencyPayoutLog[]> {
-  if (inMemoryAgencyLogs) {
-    return inMemoryAgencyLogs
+  try {
+    await ensurePayoutTables()
+    let rows = await prisma.$queryRawUnsafe<any[]>(
+      'SELECT * FROM aimt_agency_payout_logs ORDER BY created_at DESC'
+    )
+
+    if (!rows || rows.length === 0) {
+      const fileLogs = readAgencyLogsFromFile()
+      if (fileLogs.length > 0) {
+        for (const l of fileLogs) {
+          try {
+            await prisma.$executeRawUnsafe(
+              `INSERT IGNORE INTO aimt_agency_payout_logs
+               (id, agent_name, amount_paid, payment_date, payment_method, bank_transaction_id, reference, invoice_reference, slips, notes, allocated_student_count, created_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+              l.id,
+              l.agentName,
+              Number(l.amountPaid) || 0,
+              l.paymentDate,
+              l.paymentMethod || 'Bank',
+              l.bankTransactionId || '',
+              l.reference || '',
+              l.invoiceReference || '',
+              JSON.stringify(l.slips || []),
+              l.notes || '',
+              Number(l.allocatedStudentCount) || 0,
+              l.createdAt ? new Date(l.createdAt) : new Date()
+            )
+          } catch {}
+        }
+        rows = await prisma.$queryRawUnsafe<any[]>('SELECT * FROM aimt_agency_payout_logs ORDER BY created_at DESC')
+      }
+    }
+
+    return (rows || []).map((r) => {
+      const createdDate = r.created_at instanceof Date ? r.created_at : new Date(r.created_at)
+      return {
+        id: r.id,
+        agentName: r.agent_name,
+        amountPaid: Number(r.amount_paid) || 0,
+        paymentDate: r.payment_date,
+        paymentMethod: (r.payment_method as 'Cash' | 'Bank') || 'Bank',
+        bankTransactionId: r.bank_transaction_id || '',
+        reference: r.reference || '',
+        invoiceReference: r.invoice_reference || '',
+        slips: parseJsonSafe<ReportSlip[]>(r.slips, []),
+        notes: r.notes || '',
+        allocatedStudentCount: Number(r.allocated_student_count) || 0,
+        createdAt: isNaN(createdDate.getTime()) ? new Date().toISOString() : createdDate.toISOString(),
+      }
+    })
+  } catch (error) {
+    console.error('MySQL getAllAgencyPayoutLogs failed, falling back to local file:', error)
+    return readAgencyLogsFromFile()
   }
-  const logs = readAgencyLogsFromFile()
-  inMemoryAgencyLogs = logs
-  return logs
 }
 
 /**
- * Save or update commission payout for a specific student record
+ * Save or update commission payout for a specific student record in live MySQL
  */
 export async function saveCommissionPayout(params: {
   recordId: string
@@ -145,7 +310,6 @@ export async function saveCommissionPayout(params: {
   invoiceReference?: string
   slips?: ReportSlip[]
 }): Promise<StudentCommissionPayout> {
-  const payouts = await getAllCommissionPayouts()
   const now = new Date().toISOString()
 
   const updated: StudentCommissionPayout = {
@@ -164,9 +328,8 @@ export async function saveCommissionPayout(params: {
     updatedAt: now,
   }
 
-  payouts[params.recordId] = updated
-  inMemoryPayouts = payouts
-  writePayoutsToFile(payouts)
+  await ensurePayoutTables()
+  await upsertStudentPayoutRow(updated)
 
   // Asynchronously sync to MySQL aimtReportRecord extra_data
   try {
@@ -223,7 +386,6 @@ export async function saveAgencyBulkPayout(params: {
   invoice?: CommissionInvoice | null
 }> {
   const payouts = await getAllCommissionPayouts()
-  const logs = await getAllAgencyPayoutLogs()
 
   let remainingToDistribute = Math.max(0, Number(params.amount) || 0)
   const now = new Date().toISOString()
@@ -292,10 +454,16 @@ export async function saveAgencyBulkPayout(params: {
     }
   }
 
-  inMemoryPayouts = payouts
-  writePayoutsToFile(payouts)
+  await ensurePayoutTables()
 
-  // 3. Ensure a Commission Invoice is generated and persisted for this disbursement
+  // Persist all affected student payouts to MySQL
+  for (const recId of affectedRecordIds) {
+    if (payouts[recId]) {
+      await upsertStudentPayoutRow(payouts[recId])
+    }
+  }
+
+  // 3. Ensure a Commission Invoice is generated and persisted in MySQL for this disbursement
   let finalInvoiceRef = params.invoiceReference?.trim()
   if (!finalInvoiceRef) {
     finalInvoiceRef = await getNextInvoiceReference()
@@ -318,7 +486,7 @@ export async function saveAgencyBulkPayout(params: {
     console.warn('Could not auto-create commission invoice record:', invErr)
   }
 
-  // 4. Create and append the Agency Payout Log
+  // 4. Create and persist the Agency Payout Log in MySQL
   const payoutLog: AgencyPayoutLog = {
     id: `agency_pay_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
     agentName: params.agentName,
@@ -334,9 +502,23 @@ export async function saveAgencyBulkPayout(params: {
     createdAt: now,
   }
 
-  logs.unshift(payoutLog)
-  inMemoryAgencyLogs = logs
-  writeAgencyLogsToFile(logs)
+  await prisma.$executeRawUnsafe(
+    `INSERT INTO aimt_agency_payout_logs
+     (id, agent_name, amount_paid, payment_date, payment_method, bank_transaction_id, reference, invoice_reference, slips, notes, allocated_student_count, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    payoutLog.id,
+    payoutLog.agentName,
+    payoutLog.amountPaid,
+    payoutLog.paymentDate,
+    payoutLog.paymentMethod || 'Bank',
+    payoutLog.bankTransactionId || '',
+    payoutLog.reference || '',
+    payoutLog.invoiceReference || '',
+    JSON.stringify(payoutLog.slips || []),
+    payoutLog.notes || '',
+    payoutLog.allocatedStudentCount,
+    new Date(now)
+  )
 
   // 4. Asynchronously sync updated payout records to live MySQL aimtReportRecord
   if (affectedRecordIds.length > 0) {

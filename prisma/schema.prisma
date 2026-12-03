@@ -762,3 +762,63 @@ model AimtAgentCommissionRule {
 
   @@map("aimt_agent_commission_rules")
 }
+
+// 30. AIMT STUDENT COMMISSION PAYOUTS
+model AimtStudentCommissionPayout {
+  recordId          String   @id @map("record_id") @db.VarChar(255)
+  studentId         String?  @map("student_id") @db.VarChar(100)
+  studentName       String?  @map("student_name") @db.VarChar(255)
+  agentName         String?  @map("agent_name") @db.VarChar(255)
+  commissionPaid    Decimal  @default(0.00) @map("commission_paid") @db.Decimal(14, 2)
+  paymentDate       String?  @map("payment_date") @db.VarChar(100)
+  paymentMethod     String?  @map("payment_method") @db.VarChar(50)
+  bankTransactionId String?  @map("bank_transaction_id") @db.VarChar(255)
+  reference         String?  @db.VarChar(255)
+  invoiceReference  String?  @map("invoice_reference") @db.VarChar(100)
+  slips             String?  @db.LongText
+  notes             String?  @db.Text
+  updatedAt         DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@map("aimt_student_commission_payouts")
+}
+
+// 31. AIMT AGENCY PAYOUT LOGS
+model AimtAgencyPayoutLog {
+  id                    String   @id @db.VarChar(255)
+  agentName             String   @map("agent_name") @db.VarChar(255)
+  amountPaid            Decimal  @default(0.00) @map("amount_paid") @db.Decimal(14, 2)
+  paymentDate           String   @map("payment_date") @db.VarChar(100)
+  paymentMethod         String?  @map("payment_method") @db.VarChar(50)
+  bankTransactionId     String?  @map("bank_transaction_id") @db.VarChar(255)
+  reference             String?  @db.VarChar(255)
+  invoiceReference      String?  @map("invoice_reference") @db.VarChar(100)
+  slips                 String?  @db.LongText
+  notes                 String?  @db.Text
+  allocatedStudentCount Int      @default(0) @map("allocated_student_count")
+  createdAt             DateTime @default(now()) @map("created_at")
+
+  @@map("aimt_agency_payout_logs")
+}
+
+// 32. AIMT COMMISSION INVOICES
+model AimtCommissionInvoice {
+  id                     String   @id @db.VarChar(255)
+  referenceNumber        String   @unique @map("reference_number") @db.VarChar(100)
+  invoiceDate            String   @map("invoice_date") @db.VarChar(100)
+  dueDate                String?  @map("due_date") @db.VarChar(100)
+  agencyName             String   @map("agency_name") @db.VarChar(255)
+  totalAmount            Decimal  @default(0.00) @map("total_amount") @db.Decimal(14, 2)
+  currency               String   @default("AUD") @db.VarChar(20)
+  description            String   @db.Text
+  items                  String   @db.LongText
+  paymentMethod          String?  @map("payment_method") @db.VarChar(50)
+  bankTransactionId      String?  @map("bank_transaction_id") @db.VarChar(255)
+  slips                  String?  @db.LongText
+  notes                  String?  @db.Text
+  payoutLogId            String?  @map("payout_log_id") @db.VarChar(255)
+  allocatedStudentsCount Int?     @map("allocated_students_count")
+  createdBy              String?  @map("created_by") @db.VarChar(255)
+  createdAt              DateTime @default(now()) @map("created_at")
+
+  @@map("aimt_commission_invoices")
+}

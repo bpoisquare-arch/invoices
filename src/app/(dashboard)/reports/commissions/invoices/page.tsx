@@ -62,7 +62,7 @@ export default function CommissionInvoicesHistoryPage() {
   const fetchInvoices = useCallback(async () => {
     setIsLoading(true)
     try {
-      const res = await fetch('/api/reports/commissions/invoices')
+      const res = await fetch('/api/reports/commissions/invoices', { cache: 'no-store' })
       const data = await res.json()
       if (data.success && Array.isArray(data.invoices)) {
         setInvoices(data.invoices)

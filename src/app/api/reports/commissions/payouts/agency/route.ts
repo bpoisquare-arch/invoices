@@ -4,6 +4,8 @@ import {
   saveAgencyBulkPayout,
 } from '@/lib/services/agent-payout.service'
 
+export const dynamic = 'force-dynamic'
+
 export async function GET() {
   try {
     const logs = await getAllAgencyPayoutLogs()
