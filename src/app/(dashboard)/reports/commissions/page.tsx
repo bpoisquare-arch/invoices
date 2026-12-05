@@ -987,9 +987,6 @@ export default function AgentCommissionsPage() {
                               <th className="py-2.5 px-3 font-mono">Course Fee</th>
                               <th className="py-2.5 px-3 font-mono text-slate-800">Fee Paid ($ AUD)</th>
                               <th className="py-2.5 px-3 font-mono text-[#003D5C]">Payable ($)</th>
-                              <th className="py-2.5 px-3 font-mono text-emerald-700">Paid to Agent</th>
-                              <th className="py-2.5 px-3 font-mono text-amber-700">Balance Due</th>
-                              <th className="py-2.5 px-3">Status</th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-slate-100 text-xs">
@@ -1034,34 +1031,6 @@ export default function AgentCommissionsPage() {
                                   </td>
                                   <td className="py-2.5 px-3 font-mono font-extrabold text-[#003D5C] text-xs">
                                     ${studentRow.commissionPayable.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                  </td>
-                                  <td className="py-2.5 px-3 font-mono font-bold text-emerald-700 text-xs">
-                                    ${studentRow.commissionPaid.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                  </td>
-                                  <td className={`py-2.5 px-3 font-mono font-bold text-xs ${studentRow.balanceDue < 0 ? 'text-rose-600' : 'text-amber-700'}`}>
-                                    {studentRow.balanceDue < 0 ? '-' : ''}${Math.abs(studentRow.balanceDue).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                  </td>
-                                  <td className="py-2.5 px-3">
-                                    {studentRow.status === 'full' ? (
-                                      <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full inline-flex items-center gap-1">
-                                        <CheckCircle2 className="size-2.5 text-emerald-600" />
-                                        Full Paid
-                                      </span>
-                                    ) : studentRow.status === 'partial' ? (
-                                      <span className="text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full inline-flex items-center gap-1">
-                                        <Clock className="size-2.5 text-amber-600" />
-                                        Partial
-                                      </span>
-                                    ) : studentRow.status === 'unpaid' ? (
-                                      <span className="text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-full inline-flex items-center gap-1">
-                                        <AlertCircle className="size-2.5 text-rose-600" />
-                                        Unpaid
-                                      </span>
-                                    ) : (
-                                      <span className="text-[10px] text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full">
-                                        No Rule
-                                      </span>
-                                    )}
                                   </td>
                                 </tr>
                               )
