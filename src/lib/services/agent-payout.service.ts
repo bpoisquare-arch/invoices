@@ -480,12 +480,51 @@ export async function saveAgencyBulkPayout(params: {
 
   await ensurePayoutTables()
 
-  // Persist all affected student payouts to MySQL in parallel
-  await Promise.all(
-    affectedRecordIds
-      .filter((recId) => Boolean(payouts[recId]))
-      .map((recId) => upsertStudentPayoutRow(payouts[recId]))
-  )
+  // Persist all affected student payouts to MySQL in a single multi-row query
+  const affectedPayouts = affectedRecordIds
+    .map((recId) => payouts[recId])
+    .filter((p): p is StudentCommissionPayout => Boolean(p))
+
+  if (affectedPayouts.length > 0) {
+    const placeholders = affectedPayouts.map(() => '(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').join(', ')
+    const values: any[] = []
+    for (const p of affectedPayouts) {
+      values.push(
+        p.recordId,
+        p.studentId || null,
+        p.studentName || '',
+        p.agentName || '',
+        Math.max(0, Number(p.commissionPaid) || 0),
+        p.paymentDate || null,
+        p.paymentMethod || 'Bank',
+        p.bankTransactionId || '',
+        p.reference || '',
+        p.invoiceReference || '',
+        JSON.stringify(p.slips || []),
+        p.notes || '',
+        p.updatedAt ? new Date(p.updatedAt) : new Date()
+      )
+    }
+    await prisma.$executeRawUnsafe(
+      `INSERT INTO aimt_student_commission_payouts
+       (record_id, student_id, student_name, agent_name, commission_paid, payment_date, payment_method, bank_transaction_id, reference, invoice_reference, slips, notes, updated_at)
+       VALUES ${placeholders}
+       ON DUPLICATE KEY UPDATE
+         student_id = VALUES(student_id),
+         student_name = VALUES(student_name),
+         agent_name = VALUES(agent_name),
+         commission_paid = VALUES(commission_paid),
+         payment_date = VALUES(payment_date),
+         payment_method = VALUES(payment_method),
+         bank_transaction_id = VALUES(bank_transaction_id),
+         reference = VALUES(reference),
+         invoice_reference = VALUES(invoice_reference),
+         slips = VALUES(slips),
+         notes = VALUES(notes),
+         updated_at = VALUES(updated_at)`,
+      ...values
+    )
+  }
 
   // 3. Ensure a Commission Invoice is generated and persisted in MySQL for this disbursement
   let finalInvoiceRef = params.invoiceReference?.trim()
@@ -553,31 +592,35 @@ export async function saveAgencyBulkPayout(params: {
     new Date(now)
   )
 
-  // 5. Sync updated payout metadata to aimt_report_records.extra_data via JSON_SET (without transferring heavy slips)
+  // 5. Sync updated payout metadata to aimt_report_records.extra_data in small batches (prevents MySQL connection spikes)
   if (affectedRecordIds.length > 0) {
     try {
       const slipsJson = JSON.stringify(slips || [])
-      await Promise.all(
-        affectedRecordIds.map(async (recId) => {
-          const studentPayout = payouts[recId]
-          if (!studentPayout) return
-          const lightPayout = { ...studentPayout, slips: [] }
-          await prisma.$executeRawUnsafe(
-            `UPDATE aimt_report_records
-             SET extra_data = JSON_SET(
-               COALESCE(extra_data, JSON_OBJECT()),
-               '$.commission_payout', CAST(? AS JSON),
-               '$.commission_paid', ?,
-               '$.commission_slips', CAST(? AS JSON)
-             )
-             WHERE id = ?`,
-            JSON.stringify(lightPayout),
-            studentPayout.commissionPaid,
-            slipsJson,
-            recId
-          )
-        })
-      )
+      const chunkSize = 5
+      for (let i = 0; i < affectedRecordIds.length; i += chunkSize) {
+        const chunk = affectedRecordIds.slice(i, i + chunkSize)
+        await Promise.all(
+          chunk.map(async (recId) => {
+            const studentPayout = payouts[recId]
+            if (!studentPayout) return
+            const lightPayout = { ...studentPayout, slips: [] }
+            await prisma.$executeRawUnsafe(
+              `UPDATE aimt_report_records
+               SET extra_data = JSON_SET(
+                 COALESCE(extra_data, JSON_OBJECT()),
+                 '$.commission_payout', CAST(? AS JSON),
+                 '$.commission_paid', ?,
+                 '$.commission_slips', CAST(? AS JSON)
+               )
+               WHERE id = ?`,
+              JSON.stringify(lightPayout),
+              studentPayout.commissionPaid,
+              slipsJson,
+              recId
+            )
+          })
+        )
+      }
     } catch (err) {
       console.warn('Could not sync bulk agency payout to MySQL aimtReportRecord:', err)
     }
