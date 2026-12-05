@@ -33,7 +33,6 @@ import {
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import RecordPayoutModal from '@/components/reports/commissions/record-payout-modal'
 import RecordAgencyPayoutModal from '@/components/reports/commissions/record-agency-payout-modal'
 import type { AimtReportRecord } from '@/types/database.types'
 import type { AgentCommissionRule } from '@/lib/services/agent-commission.service'
@@ -57,19 +56,6 @@ export default function AgentCommissionsPage() {
   const [selectedAgent, setSelectedAgent] = useState<string>('all')
   const [statusFilter, setStatusFilter] = useState<'all' | 'full' | 'partial' | 'unpaid' | 'no-rule'>('all')
 
-  // Selected student for individual payout modal
-  const [payoutModalStudent, setPayoutModalStudent] = useState<{
-    recordId: string
-    studentName: string
-    studentId: string
-    agentName: string
-    feePaid: number
-    commissionPayable: number
-    rule?: AgentCommissionRule | null
-    currentPayout?: StudentCommissionPayout | null
-  } | null>(null)
-  const [isPayoutModalOpen, setIsPayoutModalOpen] = useState(false)
-
   // Selected agency for bulk payout modal
   const [agencyPayoutModalData, setAgencyPayoutModalData] = useState<{
     agentName: string
@@ -92,7 +78,7 @@ export default function AgentCommissionsPage() {
     setIsLoading(true)
     try {
       const [reportsRes, settingsRes, payoutsRes] = await Promise.all([
-        fetch(`/api/reports?pageSize=5000&t=${Date.now()}`, { cache: 'no-store' }),
+        fetch(`/api/reports?lightweight=commissions&t=${Date.now()}`, { cache: 'no-store' }),
         fetch('/api/reports/commissions/settings', { cache: 'no-store' }),
         fetch('/api/reports/commissions/payouts', { cache: 'no-store' }),
       ])
@@ -123,29 +109,28 @@ export default function AgentCommissionsPage() {
     fetchData()
   }, [fetchData])
 
-  // Helper to extract fee paid by student - PRIORITY is strictly "Total Paid ($)"
+  // Helper to extract fee paid by student:
+  // 1. If total_paid has a value (> 0), strictly use total_paid only.
+  // 2. Otherwise (empty/0), fall back to Initial Fee (initial_payment / paid_amount).
   const getFeePaid = useCallback((r: AimtReportRecord): number => {
     const tpRaw = (r as any).total_paid ?? (r.extra_data as any)?.total_paid
     if (tpRaw !== undefined && tpRaw !== null && tpRaw !== '') {
       const tpNum = typeof tpRaw === 'number' ? tpRaw : parseFloat(String(tpRaw).replace(/[^0-9.-]+/g, ''))
-      if (!isNaN(tpNum) && tpNum >= 0) {
+      if (!isNaN(tpNum) && tpNum > 0) {
         return tpNum
       }
     }
 
-    const total = Number(r.total_fee) || 0
-    const pending = Number(r.pending_amount) || 0
-    const yet =
-      typeof r.yet_to_raised === 'number'
-        ? r.yet_to_raised
-        : parseFloat(String(r.yet_to_raised || '0').replace(/[^0-9.-]+/g, '')) || 0
-    if (total > 0 && (pending > 0 || yet > 0)) {
-      const calc = Math.max(0, Math.round((total - (pending + yet)) * 100) / 100)
-      if (calc > 0) return calc
+    const initRaw =
+      (r as any).initial_payment ??
+      (r.extra_data as any)?.initial_payment ??
+      r.paid_amount
+    if (initRaw !== undefined && initRaw !== null && initRaw !== '') {
+      const initNum = typeof initRaw === 'number' ? initRaw : parseFloat(String(initRaw).replace(/[^0-9.-]+/g, ''))
+      if (!isNaN(initNum) && initNum > 0) {
+        return initNum
+      }
     }
-
-    if (typeof r.paid_amount === 'number' && r.paid_amount > 0) return r.paid_amount
-    if (typeof (r as any).initial_payment === 'number' && (r as any).initial_payment > 0) return (r as any).initial_payment
 
     return 0
   }, [])
@@ -210,7 +195,7 @@ export default function AgentCommissionsPage() {
           }
         }
 
-        const balanceDue = Math.max(0, Math.round((commissionPayable - commissionPaid) * 100) / 100)
+        const balanceDue = Math.round((commissionPayable - commissionPaid) * 100) / 100
 
         let status: 'full' | 'partial' | 'unpaid' | 'no-rule' = 'no-rule'
         if (rule) {
@@ -264,7 +249,7 @@ export default function AgentCommissionsPage() {
         totalPaid += s.commissionPaid
       })
 
-      const balanceDue = Math.max(0, Math.round((totalPayable - totalPaid) * 100) / 100)
+      const balanceDue = Math.round((totalPayable - totalPaid) * 100) / 100
 
       let status: 'full' | 'partial' | 'unpaid' | 'no-rule' = 'no-rule'
       if (rule) {
@@ -352,18 +337,30 @@ export default function AgentCommissionsPage() {
     let totalFee = 0
     let totalPayable = 0
     let totalPaid = 0
+    let totalStudents = 0
 
-    filteredRows.forEach((r) => {
-      totalCourseFee += r.courseFee
-      totalFee += r.feePaid
-      totalPayable += r.commissionPayable
-      totalPaid += r.commissionPaid
-    })
+    if (viewMode === 'grouped') {
+      filteredAgencies.forEach((agency) => {
+        totalCourseFee += agency.totalCourseFee
+        totalFee += agency.totalFeePaid
+        totalPayable += agency.totalPayable
+        totalPaid += agency.totalPaid
+        totalStudents += agency.students.length
+      })
+    } else {
+      filteredRows.forEach((r) => {
+        totalCourseFee += r.courseFee
+        totalFee += r.feePaid
+        totalPayable += r.commissionPayable
+        totalPaid += r.commissionPaid
+      })
+      totalStudents = filteredRows.length
+    }
 
-    const totalBalance = Math.max(0, totalPayable - totalPaid)
+    const totalBalance = totalPayable - totalPaid
 
     return {
-      totalStudents: filteredRows.length,
+      totalStudents,
       totalAgencies: filteredAgencies.length,
       totalCourseFee: Math.round(totalCourseFee * 100) / 100,
       totalFee: Math.round(totalFee * 100) / 100,
@@ -371,7 +368,7 @@ export default function AgentCommissionsPage() {
       totalPaid: Math.round(totalPaid * 100) / 100,
       totalBalance: Math.round(totalBalance * 100) / 100,
     }
-  }, [filteredRows, filteredAgencies])
+  }, [viewMode, filteredRows, filteredAgencies])
 
   // Accordion toggle handlers
   const toggleAgency = (agentName: string) => {
@@ -393,21 +390,6 @@ export default function AgentCommissionsPage() {
     setExpandedAgencies({})
   }
 
-  // Open single student payout modal
-  const handleOpenStudentPayout = (row: (typeof calculatedRows)[0]) => {
-    setPayoutModalStudent({
-      recordId: row.record.id,
-      studentName: row.record.student_name,
-      studentId: row.record.student_id || '',
-      agentName: row.record.agent || '',
-      feePaid: row.feePaid,
-      commissionPayable: row.commissionPayable,
-      rule: row.rule,
-      currentPayout: row.payout,
-    })
-    setIsPayoutModalOpen(true)
-  }
-
   // Open agency bulk payout modal
   const handleOpenAgencyPayout = (agency: (typeof groupedAgencies)[0]) => {
     setAgencyPayoutModalData({
@@ -425,13 +407,6 @@ export default function AgentCommissionsPage() {
       })),
     })
     setIsAgencyPayoutModalOpen(true)
-  }
-
-  const handleSavedStudentPayout = (newPayout: StudentCommissionPayout) => {
-    setPayouts((prev) => ({
-      ...prev,
-      [newPayout.recordId]: newPayout,
-    }))
   }
 
   const handleSavedAgencyPayout = (
@@ -620,7 +595,7 @@ export default function AgentCommissionsPage() {
                 Outstanding Balance
               </span>
               <h3 className="text-2xl font-black tracking-tight text-white mt-2 font-mono">
-                ${stats.totalBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                {stats.totalBalance < 0 ? '-' : ''}${Math.abs(stats.totalBalance).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </h3>
               <p className="text-xs text-orange-100 font-medium mt-1">
                 Pending Agent Disbursements
@@ -956,8 +931,8 @@ export default function AgentCommissionsPage() {
                       <div className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-amber-600">
                         Balance Due
                       </div>
-                      <div className="font-mono font-extrabold text-amber-700 text-xs sm:text-sm">
-                        ${agency.balanceDue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      <div className={`font-mono font-extrabold text-xs sm:text-sm ${agency.balanceDue < 0 ? 'text-rose-600' : 'text-amber-700'}`}>
+                        {agency.balanceDue < 0 ? '-' : ''}${Math.abs(agency.balanceDue).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </div>
                     </div>
 
@@ -1015,7 +990,6 @@ export default function AgentCommissionsPage() {
                               <th className="py-2.5 px-3 font-mono text-emerald-700">Paid to Agent</th>
                               <th className="py-2.5 px-3 font-mono text-amber-700">Balance Due</th>
                               <th className="py-2.5 px-3">Status</th>
-                              <th className="py-2.5 px-3 text-right">Student Action</th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-slate-100 text-xs">
@@ -1064,8 +1038,8 @@ export default function AgentCommissionsPage() {
                                   <td className="py-2.5 px-3 font-mono font-bold text-emerald-700 text-xs">
                                     ${studentRow.commissionPaid.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                   </td>
-                                  <td className="py-2.5 px-3 font-mono font-bold text-amber-700 text-xs">
-                                    ${studentRow.balanceDue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                  <td className={`py-2.5 px-3 font-mono font-bold text-xs ${studentRow.balanceDue < 0 ? 'text-rose-600' : 'text-amber-700'}`}>
+                                    {studentRow.balanceDue < 0 ? '-' : ''}${Math.abs(studentRow.balanceDue).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                   </td>
                                   <td className="py-2.5 px-3">
                                     {studentRow.status === 'full' ? (
@@ -1088,19 +1062,6 @@ export default function AgentCommissionsPage() {
                                         No Rule
                                       </span>
                                     )}
-                                  </td>
-                                  <td className="py-2.5 px-3 text-right">
-                                    <Button
-                                      type="button"
-                                      variant="ghost"
-                                      size="sm"
-                                      onClick={() => handleOpenStudentPayout(studentRow)}
-                                      className="h-7 px-2.5 text-[11px] font-semibold text-slate-700 hover:text-slate-900 hover:bg-slate-100 rounded-lg cursor-pointer"
-                                      title="Update individual student payout"
-                                    >
-                                      <Receipt className="size-3 text-[#009D9E]" />
-                                      <span>Edit</span>
-                                    </Button>
                                   </td>
                                 </tr>
                               )
@@ -1133,7 +1094,6 @@ export default function AgentCommissionsPage() {
                   <th className="py-3.5 px-4 font-mono text-emerald-300">Paid to Agent</th>
                   <th className="py-3.5 px-4 font-mono text-amber-300">Balance Due</th>
                   <th className="py-3.5 px-4">Payout Status</th>
-                  <th className="py-3.5 px-4 text-right">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-xs">
@@ -1218,8 +1178,8 @@ export default function AgentCommissionsPage() {
                       <td className="py-3.5 px-4 font-mono font-bold text-emerald-700 text-sm">
                         ${row.commissionPaid.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </td>
-                      <td className="py-3.5 px-4 font-mono font-bold text-amber-700 text-sm">
-                        ${row.balanceDue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      <td className={`py-3.5 px-4 font-mono font-bold text-sm ${row.balanceDue < 0 ? 'text-rose-600' : 'text-amber-700'}`}>
+                        {row.balanceDue < 0 ? '-' : ''}${Math.abs(row.balanceDue).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </td>
                       <td className="py-3.5 px-4">
                         {row.status === 'full' ? (
@@ -1243,18 +1203,6 @@ export default function AgentCommissionsPage() {
                           </span>
                         )}
                       </td>
-                      <td className="py-3.5 px-4 text-right">
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          onClick={() => handleOpenStudentPayout(row)}
-                          className="h-8 px-3 rounded-lg text-xs font-bold gap-1 cursor-pointer border-slate-300 hover:bg-slate-100 hover:text-slate-900 transition-all"
-                        >
-                          <Receipt className="size-3 text-[#009D9E]" />
-                          <span>Update Payout</span>
-                        </Button>
-                      </td>
                     </tr>
                   )
                 })}
@@ -1264,15 +1212,7 @@ export default function AgentCommissionsPage() {
         </div>
       )}
 
-      {/* 5. Update Single Student Payout Modal */}
-      <RecordPayoutModal
-        open={isPayoutModalOpen}
-        onOpenChange={setIsPayoutModalOpen}
-        studentData={payoutModalStudent}
-        onSaved={handleSavedStudentPayout}
-      />
-
-      {/* 6. Disburse Bulk Agency Payout Modal */}
+      {/* Disburse Bulk Agency Payout Modal */}
       <RecordAgencyPayoutModal
         open={isAgencyPayoutModalOpen}
         onOpenChange={setIsAgencyPayoutModalOpen}

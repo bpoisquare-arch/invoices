@@ -845,6 +845,120 @@ export async function getReportRecords(params: {
   }
 }
 
+// Lightweight fetch specifically for Commissions Ledger (omits heavy base64 slips from extra_data)
+export async function getCommissionReportRecords(): Promise<AimtReportRecord[]> {
+  try {
+    const rows = await prisma.$queryRawUnsafe<any[]>(`
+      SELECT
+        id,
+        import_id,
+        sr_no,
+        student_name,
+        student_id,
+        agent,
+        scholarship,
+        status,
+        intake,
+        course,
+        admin_fee,
+        resource_fee,
+        tuition_fee,
+        total_fee,
+        paid_amount,
+        total_paid,
+        pending_amount,
+        yet_to_raised,
+        JSON_UNQUOTE(JSON_EXTRACT(extra_data, '$.eligible_for_commission')) AS ex_eligible,
+        JSON_UNQUOTE(JSON_EXTRACT(extra_data, '$.total_paid')) AS ex_total_paid,
+        JSON_UNQUOTE(JSON_EXTRACT(extra_data, '$.initial_payment')) AS ex_initial_payment,
+        JSON_UNQUOTE(JSON_EXTRACT(extra_data, '$.gross_fee')) AS ex_gross_fee,
+        JSON_UNQUOTE(JSON_EXTRACT(extra_data, '$.admin_fee')) AS ex_admin_fee,
+        JSON_UNQUOTE(JSON_EXTRACT(extra_data, '$.resource_fee')) AS ex_resource_fee,
+        JSON_UNQUOTE(JSON_EXTRACT(extra_data, '$.tuition_fee')) AS ex_tuition_fee,
+        created_at
+      FROM aimt_report_records
+      WHERE agent IS NOT NULL AND TRIM(agent) <> '' AND TRIM(agent) <> '-'
+      ORDER BY sr_no ASC
+    `)
+
+    return (rows || []).map((r) => {
+      const adminFee = Number(r.admin_fee ?? (r.ex_admin_fee && r.ex_admin_fee !== 'null' ? r.ex_admin_fee : 0)) || 0
+      const resourceFee = Number(r.resource_fee ?? (r.ex_resource_fee && r.ex_resource_fee !== 'null' ? r.ex_resource_fee : 0)) || 0
+      const tuitionFee = Number(r.tuition_fee ?? (r.ex_tuition_fee && r.ex_tuition_fee !== 'null' ? r.ex_tuition_fee : 0)) || 0
+      const scholarshipNum = cleanNumber(r.scholarship)
+      const exGross = r.ex_gross_fee && r.ex_gross_fee !== 'null' ? Number(r.ex_gross_fee) : 0
+      const grossFee = exGross || (adminFee + resourceFee + tuitionFee)
+
+      let totalFee = Number(r.total_fee ?? 0)
+      if (scholarshipNum > 0) {
+        if (grossFee > 0) {
+          const netFee = Math.max(0, grossFee - scholarshipNum)
+          if (totalFee === 0 || Math.abs(totalFee - grossFee) < 0.01 || totalFee > netFee) {
+            totalFee = netFee
+          }
+        } else if (totalFee > scholarshipNum) {
+          totalFee = Math.max(0, totalFee - scholarshipNum)
+        }
+      } else if (totalFee === 0 && grossFee > 0) {
+        totalFee = grossFee
+      }
+
+      const paidAmount = Number(r.paid_amount ?? 0)
+      const exTotalPaid = r.ex_total_paid && r.ex_total_paid !== 'null' ? Number(r.ex_total_paid) : undefined
+      const exInitialPayment = r.ex_initial_payment && r.ex_initial_payment !== 'null' ? Number(r.ex_initial_payment) : undefined
+      const totalPaid = Number(r.total_paid ?? exTotalPaid ?? r.paid_amount ?? 0)
+      const pendingAmount = Number(r.pending_amount ?? 0)
+      const isEligible = r.ex_eligible === 'true' || r.ex_eligible === '1' || r.ex_eligible === true
+
+      return {
+        id: r.id,
+        import_id: r.import_id,
+        sr_no: Number(r.sr_no) || 0,
+        student_name: r.student_name,
+        student_id: r.student_id,
+        agent: r.agent,
+        scholarship: r.scholarship,
+        pending_invoice: null,
+        pending_amount: pendingAmount,
+        yet_to_raised: r.yet_to_raised,
+        remarks: null,
+        dob: null,
+        document: null,
+        status: r.status,
+        intake: r.intake,
+        end_date: null,
+        course: r.course,
+        admin_fee: adminFee,
+        resource_fee: resourceFee,
+        tuition_fee: tuitionFee,
+        total_fee: totalFee,
+        paid_amount: paidAmount,
+        total_paid: totalPaid,
+        initial_payment: exInitialPayment ?? paidAmount,
+        follow_up: null,
+        admin_comments: null,
+        coe_issued_date: null,
+        email_id: null,
+        phone_no: null,
+        payment_status: null,
+        divided_month: null,
+        calculation_breakup: null,
+        eligible_for_commission: isEligible,
+        slips: [],
+        extra_data: {
+          total_paid: totalPaid,
+          initial_payment: exInitialPayment ?? paidAmount,
+          eligible_for_commission: isEligible,
+        } as any,
+        created_at: r.created_at instanceof Date ? r.created_at.toISOString() : String(r.created_at || new Date().toISOString()),
+      }
+    })
+  } catch (err) {
+    console.warn('MySQL getCommissionReportRecords failed:', err)
+    return []
+  }
+}
+
 // Fetch a single AIMT record with full slips media (for detail/edit view)
 export async function getReportRecordById(id: string): Promise<AimtReportRecord | null> {
   try {

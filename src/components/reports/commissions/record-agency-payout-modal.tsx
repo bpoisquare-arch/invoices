@@ -104,7 +104,8 @@ export default function RecordAgencyPayoutModal({
   if (!agencyData) return null
 
   const numAmount = parseFloat(amount) || 0
-  const remainingAfterPayment = Math.max(0, Math.round((agencyData.balanceDue - numAmount) * 100) / 100)
+  const remainingAfterPayment = Math.round((agencyData.balanceDue - numAmount) * 100) / 100
+  const isOverpaying = numAmount > 0 && remainingAfterPayment < 0
 
   const handleQuickFillBalance = () => {
     setAmount(String(agencyData.balanceDue))
@@ -237,6 +238,23 @@ export default function RecordAgencyPayoutModal({
               </div>
             )}
 
+            {isOverpaying && (
+              <div className="p-3 bg-amber-50 border border-amber-300 rounded-xl text-xs text-amber-900 font-semibold flex items-start gap-2.5 shadow-2xs">
+                <AlertCircle className="size-4 shrink-0 text-amber-600 mt-0.5" />
+                <div className="space-y-0.5">
+                  <span className="font-extrabold uppercase tracking-wide text-amber-800 block text-[11px]">
+                    Overpayment Alert: Amount Exceeds Commission Payable
+                  </span>
+                  <span className="text-amber-900 leading-relaxed block">
+                    Entered amount (${numAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}) is higher than the remaining payable balance. You can still proceed — Balance Due will be recorded as{' '}
+                    <strong className="font-mono text-rose-700">
+                      -${Math.abs(remainingAfterPayment).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </strong>.
+                  </span>
+                </div>
+              </div>
+            )}
+
             {/* Agency Financial Overview Summary */}
             <div className="grid grid-cols-3 gap-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200 text-center">
               <div className="bg-white p-2.5 rounded-lg border border-slate-200 shadow-2xs">
@@ -253,8 +271,8 @@ export default function RecordAgencyPayoutModal({
               </div>
               <div className="bg-white p-2.5 rounded-lg border border-slate-200 shadow-2xs">
                 <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Balance Due</div>
-                <div className="text-sm font-extrabold text-amber-700 font-mono mt-0.5">
-                  ${agencyData.balanceDue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                <div className={`text-sm font-extrabold font-mono mt-0.5 ${agencyData.balanceDue < 0 ? 'text-rose-600' : 'text-amber-700'}`}>
+                  {agencyData.balanceDue < 0 ? '-' : ''}${Math.abs(agencyData.balanceDue).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </div>
               </div>
             </div>
@@ -325,10 +343,20 @@ export default function RecordAgencyPayoutModal({
             </div>
 
             {/* Remaining Balance Indicator Banner */}
-            <div className="bg-slate-100/70 p-2.5 rounded-lg border border-slate-200/80 flex items-center justify-between text-xs text-slate-600">
+            <div className={`p-2.5 rounded-lg border flex items-center justify-between text-xs ${
+              remainingAfterPayment < 0
+                ? 'bg-rose-50/80 border-rose-200 text-rose-800'
+                : 'bg-slate-100/70 border-slate-200/80 text-slate-600'
+            }`}>
               <span>Remaining Agency Balance After Payment:</span>
-              <span className={`font-mono font-bold ${remainingAfterPayment === 0 ? 'text-emerald-700' : 'text-amber-700'}`}>
-                ${remainingAfterPayment.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} AUD
+              <span className={`font-mono font-bold ${
+                remainingAfterPayment < 0
+                  ? 'text-rose-700'
+                  : remainingAfterPayment === 0
+                  ? 'text-emerald-700'
+                  : 'text-amber-700'
+              }`}>
+                {remainingAfterPayment < 0 ? '-' : ''}${Math.abs(remainingAfterPayment).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} AUD
               </span>
             </div>
 

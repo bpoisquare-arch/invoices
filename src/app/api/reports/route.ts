@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getReportRecords, getReportImports } from '@/lib/services/report.service'
+import { getReportRecords, getReportImports, getCommissionReportRecords } from '@/lib/services/report.service'
 
 export const dynamic = 'force-dynamic'
 export const fetchCache = 'force-no-store'
@@ -9,6 +9,16 @@ export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url)
     const type = searchParams.get('type') // 'records' or 'imports'
+    const lightweight = searchParams.get('lightweight')
+
+    if (lightweight === 'commissions') {
+      const records = await getCommissionReportRecords()
+      return NextResponse.json({
+        success: true,
+        records,
+        totalCount: records.length,
+      })
+    }
 
     if (type === 'imports') {
       const entity = searchParams.get('entity') || 'aimt'

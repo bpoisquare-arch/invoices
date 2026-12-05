@@ -480,12 +480,12 @@ export async function saveAgencyBulkPayout(params: {
 
   await ensurePayoutTables()
 
-  // Persist all affected student payouts to MySQL
-  for (const recId of affectedRecordIds) {
-    if (payouts[recId]) {
-      await upsertStudentPayoutRow(payouts[recId])
-    }
-  }
+  // Persist all affected student payouts to MySQL in parallel
+  await Promise.all(
+    affectedRecordIds
+      .filter((recId) => Boolean(payouts[recId]))
+      .map((recId) => upsertStudentPayoutRow(payouts[recId]))
+  )
 
   // 3. Ensure a Commission Invoice is generated and persisted in MySQL for this disbursement
   let finalInvoiceRef = params.invoiceReference?.trim()
@@ -553,31 +553,31 @@ export async function saveAgencyBulkPayout(params: {
     new Date(now)
   )
 
-  // 4. Asynchronously sync updated payout records to live MySQL aimtReportRecord
+  // 5. Sync updated payout metadata to aimt_report_records.extra_data via JSON_SET (without transferring heavy slips)
   if (affectedRecordIds.length > 0) {
     try {
-      for (const recId of affectedRecordIds) {
-        const studentPayout = payouts[recId]
-        if (!studentPayout) continue
-        const dbRec = await prisma.aimtReportRecord.findUnique({
-          where: { id: recId },
-          select: { id: true, extraData: true },
+      const slipsJson = JSON.stringify(slips || [])
+      await Promise.all(
+        affectedRecordIds.map(async (recId) => {
+          const studentPayout = payouts[recId]
+          if (!studentPayout) return
+          const lightPayout = { ...studentPayout, slips: [] }
+          await prisma.$executeRawUnsafe(
+            `UPDATE aimt_report_records
+             SET extra_data = JSON_SET(
+               COALESCE(extra_data, JSON_OBJECT()),
+               '$.commission_payout', CAST(? AS JSON),
+               '$.commission_paid', ?,
+               '$.commission_slips', CAST(? AS JSON)
+             )
+             WHERE id = ?`,
+            JSON.stringify(lightPayout),
+            studentPayout.commissionPaid,
+            slipsJson,
+            recId
+          )
         })
-        if (dbRec) {
-          const ex = (dbRec.extraData as Record<string, any>) || {}
-          await prisma.aimtReportRecord.update({
-            where: { id: recId },
-            data: {
-              extraData: {
-                ...ex,
-                commission_payout: studentPayout,
-                commission_paid: studentPayout.commissionPaid,
-                commission_slips: slips,
-              } as any,
-            },
-          })
-        }
-      }
+      )
     } catch (err) {
       console.warn('Could not sync bulk agency payout to MySQL aimtReportRecord:', err)
     }
