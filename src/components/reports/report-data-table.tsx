@@ -203,6 +203,12 @@ function matchSpecificAgent(recordAgent: string, targetAgent: string): boolean {
       return rNorm.includes('victoryedu') || rNorm === 'victory' || (rNorm.includes('victory') && rNorm.includes('education'))
     case 'Xuan Education & Migration Services (XMES':
       return rNorm.includes('xuan') || rNorm.includes('xmes')
+    case 'Prominence Employment':
+      return rNorm.includes('prominence')
+    case 'Shade Zubaidah':
+      return rNorm.includes('Shade')
+    case 'Nexa consultants':
+      return rNorm.includes('Nexa consultants')
     default:
       return rNorm.includes(tNorm) || tNorm.includes(rNorm)
   }

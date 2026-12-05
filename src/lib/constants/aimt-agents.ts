@@ -55,5 +55,9 @@ export const PREDEFINED_AGENTS: string[] = [
   'Umais Ahmed',
   'World Class Consultant',
   'Suzzie Dollie',
+  'Prominence Employment',
+  'Shade Zubaidah',
+  'Nexa consultants',
+  
 ]
 
